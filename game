@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מפענחים את המניפולציה - משחק סייבר</title>
+    <style>
+        :root {
+            --primary-color: #00ff41;
+            --bg-color: #0d1117;
+            --card-bg: #161b22;
+            --text-color: #c9d1d9;
+            --error-color: #ff4d4d;
+            --success-color: #00ff41;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            max-width: 700px;
+            width: 100%;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(0, 255, 65, 0.3);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #30363d;
+            border-radius: 5px;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-card {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .question-card.active {
+            display: block;
+        }
+
+        .scenario-box {
+            background-color: #21262d;
+            border-right: 4px solid var(--primary-color);
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: right;
+            border-radius: 4px;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background-color: transparent;
+            border: 1px solid #30363d;
+            color: var(--text-color);
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1em;
+            text-align: right;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background-color: #30363d;
+            border-color: var(--primary-color);
+        }
+
+        .option-btn.correct {
+            background-color: rgba(0, 255, 65, 0.1);
+            border-color: var(--success-color);
+            color: var(--success-color);
+        }
+
+        .option-btn.wrong {
+            background-color: rgba(255, 77, 77, 0.1);
+            border-color: var(--error-color);
+            color: var(--error-color);
+        }
+
+        .feedback-area {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            text-align: right;
+        }
+
+        .feedback-area.success {
+            background-color: rgba(0, 255, 65, 0.1);
+            border: 1px solid var(--success-color);
+            display: block;
+        }
+
+        .feedback-area.error {
+            background-color: rgba(255, 77, 77, 0.1);
+            border: 1px solid var(--error-color);
+            display: block;
+        }
+
+        .next-btn {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 25px;
+            display: none;
+            transition: transform 0.2s;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.4);
+        }
+
+        /* Start & End Screens */
+        .intro-screen, .result-screen {
+            display: none;
+        }
+        
+        .intro-screen.active, .result-screen.active {
+            display: block;
+        }
+
+        .start-btn {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 30px;
+            font-weight: bold;
+        }
+
+        .score-display {
+            font-size: 3em;
+            color: var(--primary-color);
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cyber decoration */
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 65, 0.3);
+            animation: scan 3s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="scan-line"></div>
+    
+    <!-- Intro Screen -->
+    <div id="intro-screen" class="intro-screen active">
+        <h1>מפענחים את המניפולציה</h1>
+        <p>ברוכים הבאים לצוות האדום.</p>
+        <p>במשחק זה תוצגנה בפניכם 5 סיטואציות של הנדסה חברתית.</p>
+        <p>עליכם לזהות איזה <strong>עיקרון פסיכולוגי</strong> מפעיל התוקף כדי לשכנע את הקורבן.</p>
+        <div style="font-size: 4em; margin: 20px;">🕵️‍♂️</div>
+        <button class="start-btn" onclick="startGame()">התחל משימה</button>
+    </div>
+
+    <!-- Game Area -->
+    <div id="game-area" style="display: none;">
+        <div class="header-info" style="display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.9em; color: #8b949e;">
+            <span id="q-counter">שאלה 1 מתוך 5</span>
+            <span id="score-counter">ניקוד: 0</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+
+        <div id="questions-container">
+            <!-- Questions will be injected here by JS -->
+        </div>
+
+        <div id="feedback" class="feedback-area"></div>
+        <button id="next-btn" class="next-btn" onclick="nextQuestion()">המשך לשאלה הבאה</button>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="result-screen">
+        <h1>המשימה הושלמה</h1>
+        <p>ציון סופי:</p>
+        <div class="score-display" id="final-score">0</div>
+        <p id="result-message"></p>
+        <button class="start-btn" onclick="location.reload()">נסה שוב</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            scenario: "קיבלת הודעת וואטסאפ: 'היי דני, זה המנכ\"ל. אני תקוע בפגישה דחופה בלי הארנק וחייב להעביר תשלום לספק עכשיו אחרת העסקה מתפוצצת. תעביר לי את פרטי האשראי של החברה מיד'.",
+            question: "מהן המניפולציות העיקריות המופעלות כאן?",
+            options: [
+                { text: "סמכות (Authority) ודחיפות (Urgency)", correct: true },
+                { text: "הדדיות (Reciprocity) וחיבה", correct: false },
+                { text: "סקרנות ופיתוי", correct: false },
+                { text: "הוכחה חברתית (כולם עושים את זה)", correct: false }
+            ],
+            explanation: "נכון! התוקף משתמש בזהות המנכ\"ל (סמכות) ובמילים 'עכשיו' ו-'מתפוצצת' (דחיפות) כדי למנוע חשיבה."
+        },
+        {
+            scenario: "אתה מגיע לעבודה ומוצא דיסק-און-קי מונח על הרצפה בכניסה ללובי, ועליו מדבקה: 'משכורות בכירים 2024'.",
+            question: "באיזו שיטת תקיפה מדובר ואיזה רגש היא מנצלת?",
+            options: [
+                { text: "Pretexting (סיפור כיסוי) המבוסס על פחד", correct: false },
+                { text: "Baiting (פיתיון) המבוסס על סקרנות", correct: true },
+                { text: "Quid Pro Quo (דבר תמורת דבר)", correct: false },
+                { text: "Vishing (דיוג קולי)", correct: false }
+            ],
+            explanation: "מדויק! זהו 'פיתיון' (Baiting). התוקף בונה על הסקרנות שלכם לראות כמה מרוויחים הבכירים."
+        },
+        {
+            scenario: "מתקשר אליך אדם המציג עצמו כאיש תמיכה: 'שלום, אנחנו רואים עומס חריג וחוששים שיש לך וירוס. כדי שלא נצטרך למחוק לך את כל הקבצים, תביא לי סיסמה ואתקן את זה מרחוק'.",
+            question: "מהו הטריק הפסיכולוגי כאן?",
+            options: [
+                { text: "יצירת מחויבות ועקביות", correct: false },
+                { text: "פחד (מהפסד) והצעה לעזרה (Quid Pro Quo)", correct: true },
+                { text: "הוכחה חברתית וחיבה", correct: false },
+                { text: "Baiting (פיתיון לרווח)", correct: false }
+            ],
+            explanation: "נכון מאוד. התוקף יוצר בעיה מפחידה (מחיקת קבצים) ומציע את ה'פתרון' בתמורה למידע."
+        },
+        {
+            scenario: "קיבלת מייל: 'מזל טוב! זכית בגיפט-קארד על סך 500 ש\"ח כהוקרה לעובד המצטיין. לחץ כאן לממש לפני שפג התוקף'.",
+            question: "אילו עקרונות פועלים כאן?",
+            options: [
+                { text: "פיתוי (Greed) ודחיפות (Scarcity)", correct: true },
+                { text: "סמכות ופחד", correct: false },
+                { text: "הדדיות ומחויבות", correct: false },
+                { text: "הנדסת אנוש פיזית", correct: false }
+            ],
+            explanation: "בול! הבטחה למתנה (פיתוי) בשילוב עם לחץ זמן ('לפני שפג התוקף')."
+        },
+        {
+            scenario: "אתה רוצה להיכנס למשרד בלי תג. אתה רואה עובד מתקרב עם ידיים עמוסות קלסרים. אתה רץ, פותח לו את הדלת בחיוך. הוא אומר 'תודה' ומחזיק את הדלת פתוחה גם בשבילך.",
+            question: "איזה עיקרון של הנדסה חברתית (Piggybacking) ניצלת כאן?",
+            options: [
+                { text: "סמכות", correct: false },
+                { text: "הדדיות (Reciprocity) ורצון להיות נחמד", correct: true },
+                { text: "פחד", correct: false },
+                { text: "מחסור", correct: false }
+            ],
+            explanation: "נכון! עשית לו טובה קטנה, והוא הרגיש 'לא נעים' (מחויבות חברתית/הדדיות) שלא להחזיר טובה ולהכניס אותך."
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    function startGame() {
+        document.getElementById('intro-screen').classList.remove('active');
+        document.getElementById('game-area').style.display = 'block';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        answered = false;
+        const qData = questions[currentQuestionIndex];
+        const container = document.getElementById('questions-container');
+        
+        // Update UI
+        document.getElementById('q-counter').innerText = `שאלה ${currentQuestionIndex + 1} מתוך ${questions.length}`;
+        document.getElementById('progress').style.width = `${((currentQuestionIndex) / questions.length) * 100}%`;
+        document.getElementById('feedback').className = 'feedback-area';
+        document.getElementById('feedback').innerHTML = '';
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+
+        // Build HTML
+        let html = `
+            <div class="question-card active">
+                <div class="scenario-box">
+                    <strong>תרחיש:</strong><br>
+                    ${qData.scenario}
+                </div>
+                <h3>${qData.question}</h3>
+                <div class="options-grid">
+                    ${qData.options.map((opt, index) => `
+                        <button class="option-btn" onclick="checkAnswer(${index})">${opt.text}</button>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+        container.innerHTML = html;
+    }
+
+    function checkAnswer(selectedIndex) {
+        if (answered) return;
+        answered = true;
+
+        const qData = questions[currentQuestionIndex];
+        const buttons = document.querySelectorAll('.option-btn');
+        const feedback = document.getElementById('feedback');
+        const isCorrect = qData.options[selectedIndex].correct;
+
+        // Visual feedback on buttons
+        buttons.forEach((btn, idx) => {
+            btn.disabled = true;
+            if (qData.options[idx].correct) {
+                btn.classList.add('correct');
+            } else if (idx === selectedIndex) {
+                btn.classList.add('wrong');
+            }
+        });
+
+        // Show explanation
+        feedback.style.display = 'block';
+        if (isCorrect) {
+            score += 20;
+            document.getElementById('score-counter').innerText = `ניקוד: ${score}`;
+            feedback.className = 'feedback-area success';
+            feedback.innerHTML = `<strong>✅ מצוין!</strong><br>${qData.explanation}`;
+        } else {
+            feedback.className = 'feedback-area error';
+            feedback.innerHTML = `<strong>❌ לא מדויק.</strong><br>${qData.explanation}`;
+        }
+
+        // Show next button
+        const nextBtn = document.getElementById('next-btn');
+        if (currentQuestionIndex < questions.length - 1) {
+            nextBtn.innerText = "המשך לשאלה הבאה";
+        } else {
+            nextBtn.innerText = "סיים משחק";
+        }
+        nextBtn.style.display = 'inline-block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            endGame();
+        }
+    }
+
+    function endGame() {
+        document.getElementById('game-area').style.display = 'none';
+        const resultScreen = document.getElementById('result-screen');
+        resultScreen.classList.add('active');
+        document.getElementById('final-score').innerText = score;
+
+        let msg = "";
+        if (score === 100) msg = "מושלם! אתה מומחה להנדסה חברתית. שום האקר לא יעבוד עליך.";
+        else if (score >= 80) msg = "עבודה מעולה! יש לך עירנות גבוהה מאוד.";
+        else if (score >= 60) msg = "לא רע, אבל עדיין יש מקום לשיפור. היזהר מהודעות חשודות!";
+        else msg = "האקרים אוהבים אותך... כדאי לחזור על החומר שוב.";
+        
+        document.getElementById('result-message').innerText = msg;
+    }
+
+</script>
+
+</body>
+</html>
